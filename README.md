@@ -22,14 +22,20 @@ Open http://localhost:3000 and upload `data/reviews.csv`. The API defaults to po
 
 ## Evaluation
 
-The four Django tests cover valid import and export, bad CSV rejection, no-key import of all 300 supplied reviews, and the `NONE` label. The React production build passed. The test suite ran with SQLite and mocked model responses. Live scoring still needs an OpenAI key. To score an upload, wait for analysis to finish and run:
+Four Django tests passed using SQLite and mocked model responses. They cover CSV import and label export, malformed CSV rejection, importing the 300 supplied reviews without an API key, and the `NONE` label. The React production build also passed.
+
+I ran the app with Docker Compose and confirmed that Django imported all 300 reviews into PostgreSQL. For the recorded demo, I loaded 454 reference labels supplied with the assignment to show the theme drill-down, city filter, and monthly complaints chart.
+
+I did not have an OpenAI API key, so I did not run live classification. Theme precision, recall, F1, sentiment accuracy, and two examples of classification errors remain unverified. I did not score the demo labels because they came from the reference file.
+
+To evaluate with an API key, start with a fresh database, upload `data/reviews.csv`, and wait for analysis to finish. With the default API port, run:
 
 ```bash
 curl --fail http://localhost:8000/api/export/labels.csv -o my_labels.csv
 python3 check_labels.py my_labels.csv
 ```
 
-Record theme precision, recall, F1 and sentiment accuracy here after the live run. Compare the export with `data/labels.csv` and record two actual mistakes by review ID.
+If you changed `API_PORT`, use that port in the export URL..
 
 ## AI tools and next steps
 
