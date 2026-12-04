@@ -39,6 +39,12 @@ To reproduce the evaluation, configure Ollama, upload `data/reviews.csv` into a 
 python check_labels.py my_labels.csv
 ```
 
+### Example classification errors
+
+- `VAL-00001`: The customer could not search by dish name and received an order with the dessert missing. The reference labels were **App Experience → Search & Navigation** and **Order Accuracy → Missing Items**, both negative. Qwen instead reported that the order was stuck at “arriving soon,” which the review never mentioned.
+- `VAL-00008`: The customer praised the delivery for being quick even in the rain. The reference label was **Delivery → Delivery Time**, positive. Qwen labeled it **Delivery Issues → Food late**, neutral, reversing the meaning of the review.
+- 
+
 ## AI tools and next steps
 
 ChatGPT helped interpret the brief, implement the app and write and run the tests. With another day, I’d add retries for individual failed batches and measure whether merging near-duplicate theme names improves F1.
