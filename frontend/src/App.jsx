@@ -129,11 +129,11 @@ export default function App() {
       </p>}
       {!data && !loadError && <p className="notice" role="status">Loading review insights…</p>}
       {data && !data.llm_configured && <p className="notice" role="status">
-        No LLM key configured. Add OPENAI_API_KEY to .env and recreate the Compose services to analyze uploaded reviews.
+        No classifier configured. Set OLLAMA_BASE_URL or OPENAI_API_KEY in .env to analyze reviews.
       </p>}
       {processing && <p className="notice" role="status">Analyzing uploaded reviews…</p>}
       {data?.statuses.includes("failed") && <p className="notice error" role="alert">
-        Analysis failed for an upload. Check the worker logs and your provider settings.
+        Analysis failed for an upload. Check the worker logs and restart the worker to resume.
       </p>}
       {data && <div className="dashboard">
         <section className="panel">

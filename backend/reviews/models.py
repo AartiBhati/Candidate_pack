@@ -3,6 +3,7 @@ from django.db import models
 
 class ImportJob(models.Model):
     status = models.CharField(max_length=16, default="pending")
+    taxonomy = models.JSONField(null=True, blank=True)
 
 
 class Review(models.Model):

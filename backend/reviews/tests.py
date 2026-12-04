@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -6,7 +7,7 @@ from django.test import override_settings
 from rest_framework.test import APITestCase
 
 from .management.commands.classify_reviews import Command
-from .models import ImportJob, Review
+from .models import ImportJob, Label, Review
 
 
 CSV_HEADER = b"review_id,date,city,platform,rating,review_text\n"
@@ -66,3 +67,39 @@ class ReviewFlowTests(APITestCase):
         with patch("reviews.classification.request_json", side_effect=[{"themes": {}}, {"labels": {"0": []}}]):
             Command().process(ImportJob.objects.get())
         self.assertIn(b"R1,NONE,NONE,neutral", self.client.get("/api/export/labels.csv").content)
+
+    @override_settings(LLM_CONFIGURED=True)
+    def test_incomplete_model_response_can_resume_partial_job(self):
+        csv = SAMPLE + b"R2,2026-07-21,Pune,android,2,Dark mode was terrible\n"
+        self.client.post("/api/import", {"file": upload(csv)}, format="multipart")
+        job = ImportJob.objects.get()
+        job.taxonomy = {}
+        job.save(update_fields=["taxonomy"])
+        Label.objects.create(
+            review=Review.objects.get(review_id="R1"),
+            theme="Food", sub_theme="Temperature", sentiment="negative",
+        )
+        with patch("reviews.classification.request_json", side_effect=[
+            TimeoutError(),
+            {"labels": [{"theme": "Dark Mode", "sub_theme": "Appearance", "sentiment": "negative"}]},
+        ]) as provider:
+            Command().process(job)
+        self.assertEqual(provider.call_count, 2)
+        job.refresh_from_db()
+        self.assertEqual(job.status, "complete")
+        self.assertEqual(Label.objects.filter(review__review_id="R1").count(), 1)
+        self.assertTrue(Label.objects.filter(
+            review__review_id="R2", theme="Dark Mode", sentiment="negative"
+        ).exists())
+
+    @override_settings(LLM_CONFIGURED=True, OLLAMA_BASE_URL="http://ollama:11434/v1")
+    def test_ollama_labels_when_taxonomy_json_is_truncated(self):
+        self.client.post("/api/import", {"file": upload(SAMPLE)}, format="multipart")
+        taxonomy_error = json.JSONDecodeError("Unterminated string", '"topic', 0)
+        output = {"labels": {"0": [
+            {"theme": "Food", "sub_theme": "Temperature", "sentiment": "negative"},
+        ]}}
+        with patch("reviews.classification.request_json", side_effect=[taxonomy_error, output]) as provider:
+            Command().process(ImportJob.objects.get())
+        self.assertEqual(provider.call_args.args[1]["taxonomy"], {})
+        self.assertEqual(self.client.get("/api/export/labels.csv").status_code, 200)

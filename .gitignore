@@ -6,3 +6,5 @@ frontend/dist/
 
 *.sqlite3
 my_labels.csv
+
+review-export.tmp

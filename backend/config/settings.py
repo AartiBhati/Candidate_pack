@@ -24,8 +24,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
 TIME_ZONE = "UTC"
 DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
-REST_FRAMEWORK = {"UNAUTHENTICATED_USER": None}
+REST_FRAMEWORK = {
+    "UNAUTHENTICATED_USER": None,
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+}
 
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
-LLM_MODEL = os.environ.get("LLM_MODEL", "gpt-4o-mini")
-LLM_CONFIGURED = bool(OPENAI_API_KEY.strip())
+OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "").strip().rstrip("/")
+LLM_MODEL = os.environ.get("LLM_MODEL") or ("qwen2.5:3b" if OLLAMA_BASE_URL else "gpt-4o-mini")
+LLM_CONFIGURED = bool(OPENAI_API_KEY.strip() or OLLAMA_BASE_URL)
