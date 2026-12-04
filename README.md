@@ -23,20 +23,21 @@ For local classification without an API key, run ollama pull qwen2.5:3b on Windo
 
 ## Evaluation
 
-Four Django tests passed using SQLite and mocked model responses. They cover CSV import and label export, malformed CSV rejection, importing the 300 supplied reviews without an API key, and the `NONE` label. The React production build also passed.
+## Evaluation
 
-I ran the app with Docker Compose and confirmed that Django imported all 300 reviews into PostgreSQL. For the recorded demo, I loaded 454 reference labels supplied with the assignment to show the theme drill-down, city filter, and monthly complaints chart.
+Six Django tests passed with SQLite and mocked model responses, and the React production build passed. I ran the app with Docker Compose and confirmed that Django imported all 300 supplied reviews into PostgreSQL.
 
-I did not have an OpenAI API key, so I did not run live classification. Theme precision, recall, F1, sentiment accuracy, and two examples of classification errors remain unverified. I did not score the demo labels because they came from the reference file.
+For the live evaluation, I classified all 300 reviews using `qwen2.5:3b` through Ollama and scored the generated CSV with `check_labels.py`. Theme precision was **0.42**, recall was **0.39**, and F1 was **0.41**. Sentiment accuracy was **70% across 175 matched review–theme pairs**.
 
-To evaluate with an API key, start with a fresh database, upload `data/reviews.csv`, and wait for analysis to finish. With the default API port, run:
+One weakness was theme grouping. The model assigned 103 reviews to **Miscellaneous Issues**, which the checker matched to **Pricing & Offers** with an overlap F1 of **0.35**.
+
+The recorded demo uses 454 supplied reference labels to show the theme drill-down, city filter, and monthly complaints chart. The evaluation scores above come from the separate live Ollama run.
+
+To reproduce the evaluation, configure Ollama, upload `data/reviews.csv` into a fresh database, and wait until `GET /api/export/labels.csv` returns HTTP `200`. Save that response as `my_labels.csv`, then run:
 
 ```bash
-curl --fail http://localhost:8000/api/export/labels.csv -o my_labels.csv
-python3 check_labels.py my_labels.csv
+python check_labels.py my_labels.csv
 ```
-
-If you changed `API_PORT`, use that port in the export URL..
 
 ## AI tools and next steps
 
