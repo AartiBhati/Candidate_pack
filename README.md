@@ -13,6 +13,7 @@ docker compose up --build
 ```
 
 Open http://localhost:3000 and upload `data/reviews.csv`. The API defaults to port 8000. Both ports can be changed in `.env`. Django applies migrations on startup. With an empty key, the app starts and stores uploads. Adding the key and running `docker compose up --build` again recreates the affected services and processes waiting uploads.
+For local classification without an API key, run ollama pull qwen2.5:3b on Windows and keep Ollama running. In .env, set OLLAMA_BASE_URL=http://host.docker.internal:11434/v1 and LLM_MODEL=qwen2.5:3b. The one-review test passed end to end. Full-dataset evaluation is in progress.
 
 ## Architecture
 
